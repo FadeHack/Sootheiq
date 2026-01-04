@@ -1,0 +1,319 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { Heart, MessageCircle, Sparkles, Clock, History, ArrowRight, TrendingUp } from "lucide-react";
+import { getUserSessions, getUserStats, getRecentSession } from "@/app/actions/session-actions";
+import { getMoodEntries, getMoodStats } from "@/app/actions/mood-actions";
+import { formatDistanceToNow } from "date-fns";
+
+async function getUserEmail() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+
+  if (error || !data?.claims) {
+    redirect("/auth/login");
+  }
+
+  return data.claims.email as string;
+}
+
+export default async function ProtectedPage() {
+  const email = await getUserEmail();
+  const firstName = email?.split("@")[0] || "there";
+
+  // Check if there's an active session
+  const { data: activeSession } = await getRecentSession();
+
+  // Fetch only 3 recent sessions for preview
+  const { data: recentSessions } = await getUserSessions({ limit: 3 });
+
+  // Get accurate stats (total sessions count + total messages across all sessions)
+  const { totalSessions, totalMessages } = await getUserStats();
+
+  // Get mood stats for last 7 days
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const { data: recentMoods } = await getMoodEntries({
+    limit: 3,
+    startDate: sevenDaysAgo.toISOString(),
+  });
+  const { averageMood, totalEntries: totalMoodEntries } = await getMoodStats({
+    startDate: sevenDaysAgo.toISOString(),
+  });
+
+  const lastSessionDate = recentSessions?.[0]?.started_at
+    ? formatDistanceToNow(new Date(recentSessions[0].started_at), { addSuffix: true })
+    : null;
+
+  const hasActiveSession = !!activeSession;
+
+  const moodEmojis: Record<string, string> = {
+    very_bad: "😢",
+    bad: "😕",
+    neutral: "😐",
+    good: "🙂",
+    great: "😄",
+  };
+
+  return (
+    <div className="min-h-screen gradient-calm">
+      {/* Ambient background orbs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-300/20 dark:bg-purple-500/10 rounded-full blur-3xl animate-breathe" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-300/20 dark:bg-blue-500/10 rounded-full blur-3xl animate-breathe" style={{ animationDelay: "2s" }} />
+      </div>
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+        {/* Compact Welcome Header */}
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl md:text-5xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
+            Welcome back, {firstName}
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            Your safe space for emotional well-being
+          </p>
+        </div>
+
+        {/* Main CTA - Compact */}
+        <Link href="/companion" className="group block mb-8">
+          <div className="glass shadow-soft rounded-2xl p-8 text-center transition-all duration-300 hover:scale-[1.01] hover:shadow-lg">
+            <div className="flex items-center justify-center gap-4 mb-3">
+              <div className="p-3 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl group-hover:scale-110 transition-transform shadow-lg">
+                <MessageCircle className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="text-2xl md:text-3xl font-bold">
+                {hasActiveSession ? "Continue your conversation" : "Ready to talk?"}
+              </h2>
+            </div>
+            <p className="text-base text-muted-foreground mb-4 max-w-2xl mx-auto">
+              {hasActiveSession
+                ? "Pick up where you left off"
+                : "Your companion is here to listen with empathy and understanding"}
+            </p>
+            <div className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-full font-semibold transition-all group-hover:gap-3 shadow-lg">
+              {hasActiveSession ? "Continue Session" : "Start a Conversation"}
+              <span className="group-hover:translate-x-1 transition-transform">→</span>
+            </div>
+          </div>
+        </Link>
+
+        {/* Compact Grid */}
+        <div className="grid md:grid-cols-3 gap-6 mb-8">
+          {/* Mood Tracking Card */}
+          <div className="glass shadow-soft rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-gradient-to-br from-pink-500 to-rose-500 rounded-xl">
+                  <Heart className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-lg font-bold">Mood Tracker</h3>
+              </div>
+              <Link href="/protected/mood" className="text-sm text-primary hover:underline">
+                Track
+              </Link>
+            </div>
+
+            {totalMoodEntries > 0 ? (
+              <div className="space-y-4">
+                <div className="glass rounded-lg p-4 text-center">
+                  <p className="text-sm text-muted-foreground mb-1">7-Day Average</p>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-3xl font-bold bg-gradient-to-r from-pink-600 to-rose-600 dark:from-pink-400 dark:to-rose-400 bg-clip-text text-transparent">
+                      {averageMood.toFixed(1)}
+                    </span>
+                    <span className="text-lg text-muted-foreground">/5</span>
+                  </div>
+                </div>
+
+                {recentMoods && recentMoods.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground font-medium">Recent Check-ins</p>
+                    {recentMoods.slice(0, 2).map((mood) => (
+                      <div
+                        key={mood.id}
+                        className="flex items-center justify-between glass rounded-lg p-2"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-xl">{moodEmojis[mood.mood_label]}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDistanceToNow(new Date(mood.created_at), {
+                              addSuffix: true,
+                            })}
+                          </span>
+                        </div>
+                        <span className="text-sm font-medium">{mood.mood_level}/5</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <div className="w-12 h-12 bg-gradient-to-br from-pink-500/20 to-rose-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <TrendingUp className="w-6 h-6 text-pink-500" />
+                </div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Start tracking your mood
+                </p>
+                <Link href="/protected/mood">
+                  <button className="text-xs px-4 py-2 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white rounded-full font-medium transition-all">
+                    Log Your Mood
+                  </button>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Session History Card - Compact */}
+          <div className="glass shadow-soft rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl">
+                  <History className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-lg font-bold">Recent Sessions</h3>
+              </div>
+              {recentSessions && recentSessions.length > 0 && (
+                <Link href="/protected/history" className="text-sm text-primary hover:underline">
+                  View All
+                </Link>
+              )}
+            </div>
+
+            {recentSessions && recentSessions.length > 0 ? (
+              <div className="space-y-2">
+                {recentSessions.map((session) => {
+                  const startedAt = new Date(session.started_at);
+                  return (
+                    <Link
+                      key={session.id}
+                      href={`/protected/history/${session.id}`}
+                      className="block group"
+                    >
+                      <div className="glass rounded-lg p-3 hover:scale-[1.01] transition-all">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <Clock className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                            <span className="text-sm text-muted-foreground truncate">
+                              {formatDistanceToNow(startedAt, { addSuffix: true })}
+                            </span>
+                            <span className="text-sm font-medium text-foreground flex-shrink-0">
+                              {session.message_count || 0} msgs
+                            </span>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:translate-x-1 group-hover:text-primary transition-all flex-shrink-0 ml-2" />
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <History className="w-10 h-10 text-muted-foreground/50 mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">
+                  Your history will appear here
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Stats Card - Useful Info */}
+          <div className="glass shadow-soft rounded-2xl p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 bg-gradient-to-br from-purple-500 to-blue-500 rounded-xl">
+                <Sparkles className="w-5 h-5 text-white" />
+              </div>
+              <h3 className="text-lg font-bold">Your Journey</h3>
+            </div>
+
+            <div className="space-y-3">
+              <div className="glass rounded-lg p-3">
+                <div className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
+                  {totalSessions}
+                </div>
+                <div className="text-xs text-muted-foreground">Total Sessions</div>
+              </div>
+
+              <div className="glass rounded-lg p-3">
+                <div className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 dark:from-blue-400 dark:to-cyan-400 bg-clip-text text-transparent">
+                  {totalMessages}
+                </div>
+                <div className="text-xs text-muted-foreground">Messages Shared</div>
+              </div>
+
+              <div className="glass rounded-lg p-3">
+                <div className="text-sm font-medium text-foreground">
+                  {lastSessionDate ? `Active ${lastSessionDate}` : "Start your journey"}
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {totalSessions > 0 ? "Keep going! 💜" : "We're here for you"}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Features Grid */}
+        <div className="grid md:grid-cols-3 gap-8 mb-12">
+          <div className="glass shadow-soft rounded-2xl p-8 animate-fadeIn hover:scale-[1.02] transition-all" style={{ animationDelay: "0.1s" }}>
+            <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-5 shadow-soft">
+              <Sparkles className="w-7 h-7 text-white" />
+            </div>
+            <h4 className="text-lg font-bold mb-3">AI-Powered Support</h4>
+            <p className="text-muted-foreground leading-relaxed">
+              Compassionate responses powered by advanced AI trained in empathy
+            </p>
+          </div>
+
+          <div className="glass shadow-soft rounded-2xl p-8 animate-fadeIn hover:scale-[1.02] transition-all" style={{ animationDelay: "0.2s" }}>
+            <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mb-5 shadow-soft">
+              <Clock className="w-7 h-7 text-white" />
+            </div>
+            <h4 className="text-lg font-bold mb-3">24/7 Availability</h4>
+            <p className="text-muted-foreground leading-relaxed">
+              Support whenever you need it, day or night
+            </p>
+          </div>
+
+          <div className="glass shadow-soft rounded-2xl p-8 animate-fadeIn hover:scale-[1.02] transition-all" style={{ animationDelay: "0.3s" }}>
+            <div className="w-14 h-14 bg-gradient-to-br from-pink-500 to-rose-500 rounded-xl flex items-center justify-center mb-5 shadow-soft">
+              <Heart className="w-7 h-7 text-white" />
+            </div>
+            <h4 className="text-lg font-bold mb-3">Safe & Private</h4>
+            <p className="text-muted-foreground leading-relaxed">
+              Your conversations are confidential and secure
+            </p>
+          </div>
+        </div>
+
+        {/* CTA Section */}
+        <div className="glass shadow-soft rounded-3xl p-12 md:p-16 text-center">
+          <h3 className="text-3xl md:text-4xl font-bold mb-4">
+            {hasActiveSession
+              ? "Continue your conversation"
+              : totalSessions > 0
+              ? "Continue your journey"
+              : "Ready to begin your healing journey?"}
+          </h3>
+          <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto leading-relaxed">
+            {hasActiveSession
+              ? "Pick up where you left off in your ongoing conversation"
+              : totalSessions > 0
+              ? "Your companion is always here when you need to talk"
+              : "Take the first step towards emotional well-being. Your companion is ready to listen with empathy and understanding."}
+          </p>
+          <Link href="/companion">
+            <button className="px-10 py-5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-full font-semibold transition-all hover:scale-105 shadow-lg text-lg">
+              {hasActiveSession
+                ? "Continue Session"
+                : totalSessions > 0
+                ? "Start a New Session"
+                : "Start Your First Session"}
+            </button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

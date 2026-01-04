@@ -1,0 +1,130 @@
+import { EmotionalState } from "./emotional";
+
+/**
+ * Database types for Supabase tables
+ * These types match the database schema for sessions and messages
+ */
+
+export type DbSession = {
+  id: string;
+  user_id: string;
+  session_type: "chat" | "guided_exercise";
+  title: string | null;
+  emotional_state_before: EmotionalState | null;
+  emotional_state_after: EmotionalState | null;
+  started_at: string; // ISO timestamp
+  ended_at: string | null;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbMessage = {
+  id: string;
+  session_id: string;
+  sender_type: "user" | "companion";
+  content: string;
+  metadata: Record<string, unknown> | null;
+  sequence_number: number;
+  created_at: string;
+};
+
+export type DbSessionWithMessages = DbSession & {
+  messages: DbMessage[];
+};
+
+// Insert types (for creating new records)
+export type DbSessionInsert = {
+  user_id: string;
+  session_type?: "chat" | "guided_exercise";
+  title?: string | null;
+  emotional_state_before?: EmotionalState | null;
+  started_at?: string;
+};
+
+export type DbMessageInsert = {
+  session_id: string;
+  sender_type: "user" | "companion";
+  content: string;
+  sequence_number: number;
+  metadata?: Record<string, unknown> | null;
+};
+
+// Update types (for updating existing records)
+export type DbSessionUpdate = {
+  ended_at?: string;
+  emotional_state_after?: EmotionalState | null;
+  message_count?: number;
+  title?: string;
+};
+
+// User profile types
+export type NotificationPreferences = {
+  email_summaries: boolean;
+  session_reminders: boolean;
+  milestone_notifications: boolean;
+};
+
+export type DbUserProfile = {
+  id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  timezone: string;
+  notification_preferences: NotificationPreferences;
+  theme_preference: "light" | "dark" | "system";
+  language: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbUserProfileUpdate = {
+  display_name?: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  timezone?: string;
+  notification_preferences?: NotificationPreferences;
+  theme_preference?: "light" | "dark" | "system";
+  language?: string;
+};
+
+// Mood tracking types
+export type MoodLabel = "very_bad" | "bad" | "neutral" | "good" | "great";
+
+export type DbMoodEntry = {
+  id: string;
+  user_id: string;
+  mood_level: number; // 1-5
+  mood_label: MoodLabel;
+  emotions: string[]; // e.g., ['anxious', 'happy', 'stressed']
+  energy_level: number | null; // 1-5
+  stress_level: number | null; // 1-5
+  notes: string | null;
+  activities: string[]; // e.g., ['work', 'exercise', 'social']
+  triggers: string[]; // What influenced the mood
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbMoodEntryInsert = {
+  user_id: string;
+  mood_level: number;
+  mood_label: MoodLabel;
+  emotions?: string[];
+  energy_level?: number | null;
+  stress_level?: number | null;
+  notes?: string | null;
+  activities?: string[];
+  triggers?: string[];
+};
+
+export type DbMoodEntryUpdate = {
+  mood_level?: number;
+  mood_label?: MoodLabel;
+  emotions?: string[];
+  energy_level?: number | null;
+  stress_level?: number | null;
+  notes?: string | null;
+  activities?: string[];
+  triggers?: string[];
+};

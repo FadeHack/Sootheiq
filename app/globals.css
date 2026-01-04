@@ -1,0 +1,219 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Soothing, calming color palette */
+    --background: 220 25% 98%;
+    --foreground: 220 15% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 15% 15%;
+
+    /* Soft lavender/purple primary - calming and therapeutic */
+    --primary: 250 60% 65%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Soft blue-gray secondary */
+    --secondary: 220 20% 95%;
+    --secondary-foreground: 220 15% 25%;
+
+    --muted: 220 15% 96%;
+    --muted-foreground: 220 10% 45%;
+
+    /* Gentle accent */
+    --accent: 200 45% 90%;
+    --accent-foreground: 200 45% 25%;
+
+    --destructive: 0 70% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 15% 90%;
+    --input: 220 15% 92%;
+    --ring: 250 60% 65%;
+
+    --radius: 0.75rem;
+
+    /* Custom calming colors */
+    --calm-blue: 200 55% 92%;
+    --calm-purple: 260 45% 95%;
+    --calm-pink: 320 40% 95%;
+    --warm-beige: 35 30% 96%;
+  }
+
+  .dark {
+    /* Dark mode with deep, calming tones */
+    --background: 230 25% 8%;
+    --foreground: 220 15% 95%;
+
+    --card: 230 20% 10%;
+    --card-foreground: 220 15% 95%;
+
+    --popover: 230 20% 10%;
+    --popover-foreground: 220 15% 95%;
+
+    /* Softer purple for dark mode */
+    --primary: 250 50% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 230 15% 15%;
+    --secondary-foreground: 220 15% 90%;
+
+    --muted: 230 15% 15%;
+    --muted-foreground: 220 10% 60%;
+
+    --accent: 200 30% 20%;
+    --accent-foreground: 200 45% 90%;
+
+    --destructive: 0 60% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 230 15% 18%;
+    --input: 230 15% 18%;
+    --ring: 250 50% 60%;
+
+    /* Dark mode calming colors */
+    --calm-blue: 200 35% 15%;
+    --calm-purple: 260 30% 15%;
+    --calm-pink: 320 25% 15%;
+    --warm-beige: 35 15% 15%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-secondary;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+
+  /* Thin scrollbar for textarea */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-purple-300/50 dark:bg-purple-600/50 rounded-full;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-purple-400/70 dark:bg-purple-500/70;
+  }
+}
+
+@layer components {
+  /* Calming gradient backgrounds */
+  .gradient-calm {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--calm-blue)) 0%,
+      hsl(var(--calm-purple)) 50%,
+      hsl(var(--calm-pink)) 100%
+    );
+  }
+
+  .gradient-warm {
+    background: linear-gradient(
+      to bottom right,
+      hsl(var(--warm-beige)),
+      hsl(var(--background))
+    );
+  }
+
+  /* Glassmorphism effect */
+  .glass {
+    @apply bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/20 dark:border-slate-700/20;
+  }
+
+  /* Soft shadow */
+  .shadow-soft {
+    box-shadow: 0 2px 20px -2px rgba(0, 0, 0, 0.08),
+                0 4px 12px -4px rgba(0, 0, 0, 0.04);
+  }
+
+  .dark .shadow-soft {
+    box-shadow: 0 2px 20px -2px rgba(0, 0, 0, 0.4),
+                0 4px 12px -4px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Breathing animation for calm effect */
+  @keyframes breathe {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.02); }
+  }
+
+  .animate-breathe {
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  /* Gentle float animation */
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  /* Fade in animation */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-fadeIn {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  /* Slide in animation for messages */
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(-20px) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  .animate-slideIn {
+    animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+}
