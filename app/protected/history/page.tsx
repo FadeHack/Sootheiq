@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SessionListSkeleton } from "@/components/skeletons/session-skeleton";
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: "Session History",
   description: "View your past conversation sessions",

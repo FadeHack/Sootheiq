@@ -8,6 +8,8 @@ import { getJournalEntries } from "@/app/actions/journal-actions";
 import { getUserProfile } from "@/app/actions/profile-actions";
 import { formatDistanceToNow } from "date-fns";
 
+export const dynamic = 'force-dynamic';
+
 async function getUserEmail() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();

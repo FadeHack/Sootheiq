@@ -8,6 +8,8 @@ import { MoodInsights } from "@/components/mood/mood-insights";
 import { getMoodEntries, getMoodStats } from "@/app/actions/mood-actions";
 import { formatDistanceToNow } from "date-fns";
 
+export const dynamic = 'force-dynamic';
+
 async function getUserData() {
   const supabase = await createClient();
   const {

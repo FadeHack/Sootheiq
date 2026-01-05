@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cn } from "@/lib/utils";
 
+export const dynamic = 'force-dynamic';
+
 type Props = {
   params: Promise<{ sessionId: string }>;
 };

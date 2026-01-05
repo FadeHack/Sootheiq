@@ -7,6 +7,8 @@ import { UpdateEmailForm } from "@/components/settings/update-email-form";
 import { DeleteAccountSection } from "@/components/settings/delete-account-section";
 import { ExportDataSection } from "@/components/settings/export-data-section";
 
+export const dynamic = 'force-dynamic';
+
 async function getUserData() {
   const supabase = await createClient();
   const {

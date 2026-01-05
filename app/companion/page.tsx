@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { CompanionChat } from "@/components/companion/companion-chat";
 import { getRecentSession } from "@/app/actions/session-actions";
 
+export const dynamic = 'force-dynamic';
+
 async function AuthCheck() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();

@@ -7,6 +7,8 @@ import { getUserStats } from "@/app/actions/session-actions";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { formatDistanceToNow } from "date-fns";
 
+export const dynamic = 'force-dynamic';
+
 async function getUserData() {
   const supabase = await createClient();
   const {
