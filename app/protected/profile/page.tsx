@@ -132,6 +132,12 @@ export default async function ProfilePage() {
               <h2 className="text-lg font-bold mb-4">Quick Links</h2>
               <div className="space-y-2">
                 <Link
+                  href="/protected/settings"
+                  className="block p-3 glass rounded-lg hover:scale-[1.02] transition-all text-sm font-medium"
+                >
+                  Account Settings
+                </Link>
+                <Link
                   href="/protected/history"
                   className="block p-3 glass rounded-lg hover:scale-[1.02] transition-all text-sm font-medium"
                 >

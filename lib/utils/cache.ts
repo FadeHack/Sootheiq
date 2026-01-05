@@ -13,7 +13,7 @@ type CacheOptions = {
 /**
  * Generic cache wrapper
  */
-export class Cache<T> {
+export class Cache<T extends {}> {
   private cache: LRUCache<string, T>;
 
   constructor(options?: CacheOptions) {

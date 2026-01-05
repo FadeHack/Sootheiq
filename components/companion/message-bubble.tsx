@@ -12,7 +12,7 @@ const ANIMATED_EMOJIS = ["😢", "😕", "😐", "🙂", "😄"];
 
 // Function to replace emojis in text with animated components
 function renderMessageContent(content: string) {
-  const parts: (string | JSX.Element)[] = [];
+  const parts: (string | React.ReactElement)[] = [];
   let lastIndex = 0;
 
   // Find all emojis in the content

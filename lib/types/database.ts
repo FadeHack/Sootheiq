@@ -128,3 +128,36 @@ export type DbMoodEntryUpdate = {
   activities?: string[];
   triggers?: string[];
 };
+
+/**
+ * Journal Entry Types
+ */
+export type DbJournalEntry = {
+  id: string;
+  user_id: string;
+  prompt_id: string | null;
+  prompt_text: string | null;
+  content: string;
+  mood_after: MoodLabel | null;
+  tags: string[];
+  is_favorite: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbJournalEntryInsert = {
+  user_id: string;
+  prompt_id?: string | null;
+  prompt_text?: string | null;
+  content: string;
+  mood_after?: MoodLabel | null;
+  tags?: string[];
+  is_favorite?: boolean;
+};
+
+export type DbJournalEntryUpdate = {
+  content?: string;
+  mood_after?: MoodLabel | null;
+  tags?: string[];
+  is_favorite?: boolean;
+};

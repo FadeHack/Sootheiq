@@ -46,7 +46,7 @@ export default function Home() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Why Choose <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">Inner Bloom</span>
+              Why Choose <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">SootheIQ</span>
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               Professional-grade emotional support designed with your well-being in mind

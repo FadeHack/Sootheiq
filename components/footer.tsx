@@ -15,7 +15,7 @@ export function Footer() {
                 <Heart className="w-5 h-5 text-white" />
               </div>
               <span className="text-lg font-semibold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
-                Inner Bloom
+                SootheIQ
               </span>
             </Link>
             <p className="text-sm text-muted-foreground">
@@ -68,7 +68,7 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-8 pt-8 border-t border-white/10 dark:border-slate-700/10 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} Inner Bloom. Built with care for those who need support.</p>
+          <p>© {new Date().getFullYear()} SootheIQ. Built with care for those who need support.</p>
         </div>
       </div>
     </footer>

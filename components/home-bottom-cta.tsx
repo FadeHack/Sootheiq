@@ -50,7 +50,7 @@ export function HomeBottomCTA() {
             Ready to Begin Your Healing Journey?
           </h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Join thousands who have found comfort and support through Inner Bloom.
+            Join thousands who have found comfort and support through SootheIQ.
             Take the first step towards emotional well-being today.
           </p>
           <Link href="/auth/sign-up">

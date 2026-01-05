@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Heart, MessageCircle, Sparkles, Clock, History, ArrowRight, TrendingUp } from "lucide-react";
+import { Heart, MessageCircle, Sparkles, Clock, History, ArrowRight, TrendingUp, Wind, BookOpen } from "lucide-react";
 import { getUserSessions, getUserStats, getRecentSession } from "@/app/actions/session-actions";
 import { getMoodEntries, getMoodStats } from "@/app/actions/mood-actions";
+import { getJournalEntries } from "@/app/actions/journal-actions";
+import { getUserProfile } from "@/app/actions/profile-actions";
 import { formatDistanceToNow } from "date-fns";
 
 async function getUserEmail() {
@@ -19,7 +21,10 @@ async function getUserEmail() {
 
 export default async function ProtectedPage() {
   const email = await getUserEmail();
-  const firstName = email?.split("@")[0] || "there";
+
+  // Get user profile for display name
+  const { data: userProfile } = await getUserProfile();
+  const displayName = userProfile?.display_name || email?.split("@")[0] || "there";
 
   // Check if there's an active session
   const { data: activeSession } = await getRecentSession();
@@ -40,6 +45,9 @@ export default async function ProtectedPage() {
   const { averageMood, totalEntries: totalMoodEntries } = await getMoodStats({
     startDate: sevenDaysAgo.toISOString(),
   });
+
+  // Get recent journal entries
+  const { data: recentJournalEntries } = await getJournalEntries({ limit: 3 });
 
   const lastSessionDate = recentSessions?.[0]?.started_at
     ? formatDistanceToNow(new Date(recentSessions[0].started_at), { addSuffix: true })
@@ -67,7 +75,7 @@ export default async function ProtectedPage() {
         {/* Compact Welcome Header */}
         <div className="mb-8 text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
-            Welcome back, {firstName}
+            Welcome back, {displayName}
           </h1>
           <p className="text-lg text-muted-foreground">
             Your safe space for emotional well-being
@@ -97,8 +105,8 @@ export default async function ProtectedPage() {
           </div>
         </Link>
 
-        {/* Compact Grid */}
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
+        {/* First Row: Mood, Breathe, Journal */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
           {/* Mood Tracking Card */}
           <div className="glass shadow-soft rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4">
@@ -164,6 +172,95 @@ export default async function ProtectedPage() {
             )}
           </div>
 
+          {/* Wellness Exercises Card */}
+          <div className="glass shadow-soft rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-xl">
+                  <Wind className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-lg font-bold">Exercises</h3>
+              </div>
+              <Link href="/protected/exercises" className="text-sm text-primary hover:underline">
+                Browse
+              </Link>
+            </div>
+
+            <div className="text-center py-6">
+              <div className="w-16 h-16 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 rounded-full flex items-center justify-center mx-auto mb-3 animate-breathe">
+                <Wind className="w-8 h-8 text-teal-500" />
+              </div>
+              <p className="text-sm text-muted-foreground mb-3">
+                Breathing, grounding & relaxation
+              </p>
+              <Link href="/protected/exercises">
+                <button className="text-xs px-4 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white rounded-full font-medium transition-all">
+                  View Exercises
+                </button>
+              </Link>
+            </div>
+          </div>
+
+          {/* Journal Card */}
+          <div className="glass shadow-soft rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-xl">
+                  <BookOpen className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-lg font-bold">Journal</h3>
+              </div>
+              <Link href="/protected/journal" className="text-sm text-primary hover:underline">
+                {recentJournalEntries && recentJournalEntries.length > 0 ? "View All" : "Write"}
+              </Link>
+            </div>
+
+            {recentJournalEntries && recentJournalEntries.length > 0 ? (
+              <div className="space-y-3">
+                {recentJournalEntries.map((entry) => (
+                  <div key={entry.id} className="p-3 bg-white/40 dark:bg-slate-800/40 rounded-xl hover:bg-white/60 dark:hover:bg-slate-800/60 transition-colors">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <p className="text-sm font-medium line-clamp-1">
+                        {entry.prompt_text || "Free Writing"}
+                      </p>
+                      {entry.mood_after && (
+                        <span className="text-base flex-shrink-0">{moodEmojis[entry.mood_after]}</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-1">
+                      {entry.content}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
+                    </p>
+                  </div>
+                ))}
+                <Link href="/protected/journal" className="block mt-4">
+                  <button className="w-full text-xs px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-full font-medium transition-all">
+                    Write New Entry
+                  </button>
+                </Link>
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <div className="w-16 h-16 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <BookOpen className="w-8 h-8 text-indigo-500" />
+                </div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Reflect and explore through writing
+                </p>
+                <Link href="/protected/journal">
+                  <button className="text-xs px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-full font-medium transition-all">
+                    Start Journaling
+                  </button>
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Second Row: Sessions and Journey Stats */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
           {/* Session History Card - Compact */}
           <div className="glass shadow-soft rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4">

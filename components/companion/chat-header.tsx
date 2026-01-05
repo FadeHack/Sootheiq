@@ -42,7 +42,7 @@ export function ChatHeader({ onEndSession, onShowDisclaimer }: ChatHeaderProps) 
         {/* Left: Title & Info */}
         <div className="flex items-center gap-4">
           <h1 className="text-lg font-semibold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
-            Inner Bloom
+            SootheIQ
           </h1>
           <div className="flex items-center gap-2 text-xs text-muted-foreground/70">
             <span>{duration}</span>

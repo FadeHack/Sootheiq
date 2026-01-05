@@ -18,7 +18,7 @@ export default function Page() {
             <Heart className="w-5 h-5 text-white" />
           </div>
           <span className="text-lg font-semibold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
-            Inner Bloom
+            SootheIQ
           </span>
         </Link>
       </div>

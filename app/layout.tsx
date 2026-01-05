@@ -10,11 +10,11 @@ const defaultUrl = process.env.VERCEL_URL
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: {
-    default: "Inner Bloom - Your Safe Space for Emotional Well-Being",
-    template: "%s | Inner Bloom",
+    default: "SootheIQ - Your Safe Space for Emotional Well-Being",
+    template: "%s | SootheIQ",
   },
   description:
-    "Find comfort, support, and understanding through empathetic AI-powered conversations. Inner Bloom provides 24/7 emotional support in a safe, judgment-free space.",
+    "Find comfort, support, and understanding through empathetic AI-powered conversations. SootheIQ provides 24/7 emotional support in a safe, judgment-free space.",
   keywords: [
     "emotional support",
     "mental health",
@@ -24,20 +24,20 @@ export const metadata: Metadata = {
     "emotional well-being",
     "safe space",
   ],
-  authors: [{ name: "Inner Bloom Team" }],
-  creator: "Inner Bloom",
+  authors: [{ name: "SootheIQ Team" }],
+  creator: "SootheIQ",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: defaultUrl,
-    title: "Inner Bloom - Your Safe Space for Emotional Well-Being",
+    title: "SootheIQ - Your Safe Space for Emotional Well-Being",
     description:
       "Find comfort and support through empathetic AI-powered conversations. Available 24/7 in a safe, judgment-free space.",
-    siteName: "Inner Bloom",
+    siteName: "SootheIQ",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Inner Bloom - Your Safe Space for Emotional Well-Being",
+    title: "SootheIQ - Your Safe Space for Emotional Well-Being",
     description:
       "Find comfort and support through empathetic AI-powered conversations. Available 24/7.",
   },

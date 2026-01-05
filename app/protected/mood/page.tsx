@@ -3,6 +3,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, TrendingUp, Calendar, Heart } from "lucide-react";
 import { MoodCheckIn } from "@/components/mood/mood-check-in";
+import { MoodTrends } from "@/components/mood/mood-trends";
+import { MoodInsights } from "@/components/mood/mood-insights";
 import { getMoodEntries, getMoodStats } from "@/app/actions/mood-actions";
 import { formatDistanceToNow } from "date-fns";
 
@@ -22,7 +24,7 @@ async function getUserData() {
 export default async function MoodTrackingPage() {
   const user = await getUserData();
 
-  // Get last 7 days of mood entries
+  // Get last 7 days of mood entries for quick stats
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
@@ -33,6 +35,14 @@ export default async function MoodTrackingPage() {
 
   const { averageMood, totalEntries, moodDistribution } = await getMoodStats({
     startDate: sevenDaysAgo.toISOString(),
+  });
+
+  // Get last 30 days for trends and insights
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  const { data: allMoods } = await getMoodEntries({
+    startDate: thirtyDaysAgo.toISOString(),
   });
 
   const moodEmojis: Record<string, string> = {
@@ -184,6 +194,14 @@ export default async function MoodTrackingPage() {
             </div>
           </div>
         </div>
+
+        {/* Insights and Trends - Full Width */}
+        {allMoods && allMoods.length > 0 && (
+          <div className="mt-8 space-y-6">
+            <MoodInsights entries={allMoods} />
+            <MoodTrends entries={allMoods} days={30} />
+          </div>
+        )}
       </div>
     </div>
   );
