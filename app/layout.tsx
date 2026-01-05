@@ -26,6 +26,11 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "SootheIQ Team" }],
   creator: "SootheIQ",
+  icons: {
+    icon: "/favicon.png",
+    apple: "/favicon.png",
+    shortcut: "/favicon.png",
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -34,12 +39,21 @@ export const metadata: Metadata = {
     description:
       "Find comfort and support through empathetic AI-powered conversations. Available 24/7 in a safe, judgment-free space.",
     siteName: "SootheIQ",
+    images: [
+      {
+        url: "/logo-lightmode.png",
+        width: 1200,
+        height: 630,
+        alt: "SootheIQ Logo",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "SootheIQ - Your Safe Space for Emotional Well-Being",
     description:
       "Find comfort and support through empathetic AI-powered conversations. Available 24/7.",
+    images: ["/logo-lightmode.png"],
   },
   robots: {
     index: true,

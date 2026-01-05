@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 export function Footer() {
@@ -10,13 +10,21 @@ export function Footer() {
         <div className="grid md:grid-cols-3 gap-8">
           {/* Brand */}
           <div>
-            <Link href="/" className="flex items-center gap-2 group mb-4">
-              <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg">
-                <Heart className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-lg font-semibold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
-                SootheIQ
-              </span>
+            <Link href="/" className="inline-block mb-4">
+              <Image
+                src="/logo-lightmode.png"
+                alt="SootheIQ"
+                width={220}
+                height={70}
+                className="h-14 w-auto dark:hidden"
+              />
+              <Image
+                src="/logo-darkmode.png"
+                alt="SootheIQ"
+                width={220}
+                height={70}
+                className="h-14 w-auto hidden dark:block"
+              />
             </Link>
             <p className="text-sm text-muted-foreground">
               Your safe space for emotional well-being and healing.
