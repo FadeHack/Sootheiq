@@ -1,6 +1,6 @@
 import { LoginForm } from "@/components/login-form";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import Image from "next/image";
 
 export default function Page() {
   return (
@@ -13,13 +13,21 @@ export default function Page() {
 
       {/* Header */}
       <div className="relative z-10 p-6">
-        <Link href="/" className="flex items-center gap-2 group w-fit">
-          <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg group-hover:scale-110 transition-transform">
-            <Heart className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-lg font-semibold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
-            SootheIQ
-          </span>
+        <Link href="/" className="inline-block group">
+          <Image
+            src="/logo-lightmode.png"
+            alt="SootheIQ"
+            width={180}
+            height={50}
+            className="h-10 w-auto dark:hidden transition-transform group-hover:scale-105"
+          />
+          <Image
+            src="/logo-darkmode.png"
+            alt="SootheIQ"
+            width={180}
+            height={50}
+            className="h-10 w-auto hidden dark:block transition-transform group-hover:scale-105"
+          />
         </Link>
       </div>
 
