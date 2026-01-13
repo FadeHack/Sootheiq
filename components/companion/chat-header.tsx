@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LogOutIcon, InfoIcon } from "lucide-react";
 import { useConversationStore } from "@/lib/stores/conversation-store";
+import { AudioControls } from "./audio-controls";
 
 type ChatHeaderProps = {
   onEndSession: () => void;
@@ -53,6 +54,8 @@ export function ChatHeader({ onEndSession, onShowDisclaimer }: ChatHeaderProps) 
 
         {/* Right: Actions */}
         <div className="flex items-center gap-1">
+          <AudioControls />
+
           {onShowDisclaimer && (
             <Button
               variant="ghost"

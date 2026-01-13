@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft, Settings, Shield, Mail, Lock, Download, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Settings, Shield, Mail, Lock, Download, AlertTriangle, Music } from "lucide-react";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
 import { UpdateEmailForm } from "@/components/settings/update-email-form";
 import { DeleteAccountSection } from "@/components/settings/delete-account-section";
 import { ExportDataSection } from "@/components/settings/export-data-section";
+import { AudioPreferencesSection } from "@/components/settings/audio-preferences-section";
 
 export const dynamic = 'force-dynamic';
 
@@ -88,6 +89,18 @@ export default async function SettingsPage() {
                 <UpdateEmailForm currentEmail={user.email || ""} />
               </div>
             </div>
+          </div>
+
+          {/* Audio Preferences */}
+          <div className="glass shadow-soft rounded-2xl p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                <Music className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              </div>
+              <h2 className="text-xl font-bold">Experience</h2>
+            </div>
+
+            <AudioPreferencesSection />
           </div>
 
           {/* Data Management */}

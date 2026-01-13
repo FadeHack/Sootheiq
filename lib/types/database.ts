@@ -65,6 +65,13 @@ export type NotificationPreferences = {
   milestone_notifications: boolean;
 };
 
+export type AudioPreferences = {
+  enabled: boolean;
+  volume: number; // 0.0 to 1.0
+  currentTrack: string | null; // Track ID
+  autoPlay: boolean;
+};
+
 export type DbUserProfile = {
   id: string;
   display_name: string | null;
@@ -72,6 +79,7 @@ export type DbUserProfile = {
   bio: string | null;
   timezone: string;
   notification_preferences: NotificationPreferences;
+  audio_preferences: AudioPreferences;
   theme_preference: "light" | "dark" | "system";
   language: string;
   created_at: string;
@@ -84,6 +92,7 @@ export type DbUserProfileUpdate = {
   bio?: string | null;
   timezone?: string;
   notification_preferences?: NotificationPreferences;
+  audio_preferences?: AudioPreferences;
   theme_preference?: "light" | "dark" | "system";
   language?: string;
 };
