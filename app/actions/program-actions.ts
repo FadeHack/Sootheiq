@@ -423,6 +423,8 @@ export async function getProgramStats(): Promise<ProgramStats> {
     total_programs: programs?.length || 0,
     active_programs:
       programs?.filter((p) => p.status === "active").length || 0,
+    paused_programs:
+      programs?.filter((p) => p.status === "paused").length || 0,
     completed_programs:
       programs?.filter((p) => p.status === "completed").length || 0,
     total_days_completed:

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProgramProgressTracker } from "@/components/programs/program-progress-tracker";
+import { ProgramStatusButton } from "@/components/programs/program-status-button";
 import { EnrollButton } from "../enroll-button";
 import { ArrowLeft, Clock, TrendingUp, CheckCircle, Lock } from "lucide-react";
 
@@ -66,12 +67,21 @@ async function ProgramContent({ programId }: { programId: string }) {
             <p className="text-xl text-muted-foreground">{program.description}</p>
           </div>
 
-          {isCompleted && (
-            <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 text-lg px-4 py-2">
-              <CheckCircle className="h-5 w-5 mr-2" />
-              Completed
-            </Badge>
-          )}
+          <div className="flex flex-col items-end gap-2">
+            {isCompleted && (
+              <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 text-lg px-4 py-2">
+                <CheckCircle className="h-5 w-5 mr-2" />
+                Completed
+              </Badge>
+            )}
+            {isEnrolled && userProgress && (
+              <ProgramStatusButton
+                progressId={userProgress.id}
+                currentStatus={userProgress.status}
+                programName={program.name}
+              />
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-6 text-sm text-muted-foreground">

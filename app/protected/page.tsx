@@ -58,9 +58,10 @@ export default async function ProtectedPage() {
   const exerciseStats = exerciseStatsResult.success ? exerciseStatsResult.data : null;
 
   // Get program stats
-  const [activePrograms, programStats] = await Promise.all([
+  const [activePrograms, pausedPrograms, programStats] = await Promise.all([
     getUserPrograms("active").catch(() => []),
-    getProgramStats().catch(() => ({ total_programs: 0, active_programs: 0, completed_programs: 0, total_days_completed: 0, current_streaks: [] })),
+    getUserPrograms("paused").catch(() => []),
+    getProgramStats().catch(() => ({ total_programs: 0, active_programs: 0, paused_programs: 0, completed_programs: 0, total_days_completed: 0, current_streaks: [] })),
   ]);
 
   const lastSessionDate = recentSessions?.[0]?.started_at
@@ -119,8 +120,8 @@ export default async function ProtectedPage() {
           </div>
         </Link>
 
-        {/* First Row: Mood, Breathe, Journal, Programs */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        {/* First Row: Mood, Exercises, Journal */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
           {/* Mood Tracking Card */}
           <div className="glass shadow-soft rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4">
@@ -321,88 +322,175 @@ export default async function ProtectedPage() {
             )}
           </div>
 
-          {/* Programs Card */}
-          <div className="glass shadow-soft rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl">
-                  <Target className="w-5 h-5 text-white" />
-                </div>
-                <h3 className="text-lg font-bold">Programs</h3>
+        </div>
+
+        {/* Programs Section - Horizontal Layout */}
+        <div className="glass shadow-soft rounded-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl">
+                <Target className="w-5 h-5 text-white" />
               </div>
-              <Link href="/protected/programs" className="text-sm text-primary hover:underline">
-                {programStats.active_programs > 0 ? "View All" : "Browse"}
-              </Link>
+              <h3 className="text-lg font-bold">Programs</h3>
             </div>
+            <Link href="/protected/programs" className="text-sm text-primary hover:underline">
+              {programStats.active_programs > 0 || programStats.paused_programs > 0 ? "View All" : "Browse"}
+            </Link>
+          </div>
 
-            {programStats.active_programs > 0 ? (
-              <div className="space-y-4">
-                {/* Stats */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="glass rounded-lg p-3">
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-                      <Activity className="w-3 h-3" />
-                      Active
-                    </div>
-                    <div className="text-2xl font-bold">{programStats.active_programs}</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {programStats.completed_programs} completed
-                    </div>
-                  </div>
-                  <div className="glass rounded-lg p-3">
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Days
-                    </div>
-                    <div className="text-2xl font-bold">{programStats.total_days_completed}</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      completed
-                    </div>
-                  </div>
-                </div>
+          {programStats.active_programs > 0 ? (
+            <div className="space-y-4">
+              {/* Show most recent active program progress */}
+              {(() => {
+                // Sort by most recent activity
+                const sortedActive = [...activePrograms].sort(
+                  (a, b) =>
+                    new Date(b.last_activity_at).getTime() -
+                    new Date(a.last_activity_at).getTime()
+                );
+                const currentProgram = sortedActive[0];
+                const programData = currentProgram.program as any;
+                const totalDays = programData?.duration_days || 1;
+                const currentDay = currentProgram.current_day;
+                const completedDays = currentProgram.completions?.length || 0;
+                const progress = Math.round((completedDays / totalDays) * 100);
 
-                {/* Active Program Preview */}
-                {activePrograms[0] && (
-                  <Link
-                    href={`/protected/programs/${activePrograms[0].program_id}/day/${activePrograms[0].current_day}`}
-                    className="block"
-                  >
-                    <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900 transition-colors">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium text-amber-900 dark:text-amber-100">
-                          {(activePrograms[0].program as any)?.name || "Continue Program"}
-                        </span>
+                return (
+                  <>
+                    {/* Header with count */}
+                    {programStats.active_programs > 1 && (
+                      <div className="text-xs text-muted-foreground mb-2">
+                        {programStats.active_programs} Active Programs • Showing most recent
                       </div>
-                      <div className="text-xs text-amber-800 dark:text-amber-200">
-                        Day {activePrograms[0].current_day} • Continue
+                    )}
+
+                    {/* Horizontal Layout */}
+                    <div className="grid md:grid-cols-3 gap-4">
+                      {/* Current Program Card */}
+                      <div className="md:col-span-2 glass rounded-lg p-4">
+                        <div className="mb-3">
+                          <h4 className="font-semibold text-base mb-1">
+                            {programData?.name || "Current Program"}
+                          </h4>
+                          <div className="text-sm text-muted-foreground">
+                            Day {currentDay} of {totalDays}
+                          </div>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="mb-3">
+                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                            <div
+                              className="bg-gradient-to-r from-amber-500 to-orange-500 h-2.5 rounded-full transition-all"
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-amber-900 dark:text-amber-100">
+                            {progress}% Complete
+                          </span>
+                          <Link
+                            href={`/protected/programs/${currentProgram.program_id}/day/${currentDay}`}
+                            className="text-sm text-primary hover:underline flex items-center gap-1"
+                          >
+                            Continue <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        </div>
+
+                        {/* Paused Programs Notice */}
+                        {programStats.paused_programs > 0 && (
+                          <div className="mt-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-amber-900 dark:text-amber-100">
+                                {programStats.paused_programs} paused program{programStats.paused_programs > 1 ? 's' : ''}
+                              </span>
+                              <Link href="/protected/programs" className="text-xs text-amber-600 dark:text-amber-400 hover:underline ml-auto">
+                                Resume →
+                              </Link>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Stats Column */}
+                      <div className="space-y-3">
+                        <div className="glass rounded-lg p-4">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Completed
+                          </div>
+                          <div className="text-2xl font-bold">{programStats.completed_programs}</div>
+                          <div className="text-xs text-muted-foreground mt-1">programs</div>
+                        </div>
+                        <div className="glass rounded-lg p-4">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                            <Activity className="w-4 h-4" />
+                            Total Days
+                          </div>
+                          <div className="text-2xl font-bold">{programStats.total_days_completed}</div>
+                          <div className="text-xs text-muted-foreground mt-1">completed</div>
+                        </div>
                       </div>
                     </div>
-                  </Link>
-                )}
-
-                {/* Browse All */}
-                <Link href="/protected/programs" className="block mt-1">
-                  <button className="w-full text-xs px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white rounded-full font-medium transition-all">
-                    View All Programs
-                  </button>
-                </Link>
-              </div>
-            ) : (
-              <div className="text-center py-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-full flex items-center justify-center mx-auto mb-2">
+                  </>
+                );
+              })()}
+            </div>
+          ) : programStats.paused_programs > 0 ? (
+            <div className="flex items-center justify-between glass rounded-lg p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-full flex items-center justify-center">
                   <Target className="w-6 h-6 text-amber-500" />
                 </div>
-                <p className="text-sm text-muted-foreground mb-3">
-                  Structured programs for growth
-                </p>
-                <Link href="/protected/programs">
-                  <button className="text-xs px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white rounded-full font-medium transition-all">
-                    Browse Programs
-                  </button>
-                </Link>
+                <div>
+                  <p className="text-base font-medium mb-1">
+                    {programStats.paused_programs} Paused Program{programStats.paused_programs > 1 ? 's' : ''}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Resume to continue your journey
+                  </p>
+                  {programStats.completed_programs > 0 && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {programStats.completed_programs} program{programStats.completed_programs > 1 ? 's' : ''} completed ✓
+                    </p>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
+              <Link href="/protected/programs">
+                <button className="px-6 py-2.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white rounded-full font-medium transition-all flex items-center gap-2">
+                  View Programs <ArrowRight className="w-4 h-4" />
+                </button>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between glass rounded-lg p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-full flex items-center justify-center">
+                  <Target className="w-6 h-6 text-amber-500" />
+                </div>
+                <div>
+                  <p className="text-base font-medium mb-1">
+                    Structured programs for growth
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Start a guided journey toward your goals
+                  </p>
+                  {programStats.completed_programs > 0 && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {programStats.completed_programs} program{programStats.completed_programs > 1 ? 's' : ''} completed ✓
+                    </p>
+                  )}
+                </div>
+              </div>
+              <Link href="/protected/programs">
+                <button className="px-6 py-2.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white rounded-full font-medium transition-all flex items-center gap-2">
+                  Browse Programs <ArrowRight className="w-4 h-4" />
+                </button>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Second Row: Sessions and Journey Stats */}

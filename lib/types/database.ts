@@ -337,6 +337,7 @@ export type UserProgramWithDetails = DbUserProgramProgress & {
 export type ProgramStats = {
   total_programs: number;
   active_programs: number;
+  paused_programs: number;
   completed_programs: number;
   total_days_completed: number;
   current_streaks: {
