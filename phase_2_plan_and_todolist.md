@@ -594,86 +594,673 @@ CREATE TABLE user_streaks (
 
 ---
 
-### PHASE 4: Guided Programs (16-20 hours)
+### PHASE 4: Guided Programs (16-20 hours) 🎯 IN PROGRESS
 
-**Database Migrations:**
+#### Step 1: Database Schema & Migrations
+
+**1.1 Create Migration File:**
 - [ ] `supabase/migrations/YYYYMMDD_create_programs_tables.sql`
-- [ ] Create programs table
-- [ ] Create program_days table
-- [ ] Create user_program_progress table
-- [ ] Create program_day_completions table
-- [ ] Add indexes for performance
-- [ ] Run migrations
 
-**Seed Data:**
-- [ ] `supabase/seed-programs.sql` - Create seed script
-- [ ] **Program 1: 7-Day Anxiety Relief**
-  - Day 1: Understanding anxiety (education + breathing)
-  - Day 2: Grounding techniques
-  - Day 3: Thought challenging (journaling)
-  - Day 4: Progressive muscle relaxation
-  - Day 5: Sleep hygiene tips
-  - Day 6: Physical movement
-  - Day 7: Maintenance plan
-- [ ] **Program 2: 14-Day Gratitude Challenge**
-  - 14 days of gratitude journaling prompts
-  - Each day: prompt + mood check + reflection
-- [ ] **Program 3: 30-Day CBT Basics** (optional third program)
-  - Thought records
-  - Cognitive distortions
-  - Alternative thoughts
-- [ ] Run seed script
+**1.2 Programs Table:**
+```sql
+CREATE TABLE programs (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE, -- URL-friendly identifier
+  description TEXT NOT NULL,
+  long_description TEXT, -- Detailed explanation
+  duration_days INTEGER NOT NULL,
+  category TEXT NOT NULL, -- 'anxiety' | 'gratitude' | 'cbt' | 'sleep' | 'stress'
+  difficulty_level TEXT DEFAULT 'beginner', -- 'beginner' | 'intermediate' | 'advanced'
+  image_url TEXT, -- Optional program image
+  is_published BOOLEAN DEFAULT true,
+  sort_order INTEGER DEFAULT 0, -- For display ordering
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_programs_category ON programs(category);
+CREATE INDEX idx_programs_published ON programs(is_published);
+```
+
+**1.3 Program Days Table:**
+```sql
+CREATE TABLE program_days (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  program_id UUID NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  content JSONB NOT NULL, -- Flexible content structure
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(program_id, day_number)
+);
+
+CREATE INDEX idx_program_days_program_id ON program_days(program_id);
+CREATE INDEX idx_program_days_day_number ON program_days(program_id, day_number);
+```
+
+**Content JSONB Structure:**
+```typescript
+{
+  activities: [
+    {
+      type: 'reading' | 'exercise' | 'journaling' | 'reflection' | 'video',
+      title: string,
+      description: string,
+      duration_minutes?: number,
+      exercise_type?: 'breathing' | 'grounding' | 'muscle-relaxation',
+      journal_prompt?: string,
+      content?: string // For reading materials
+    }
+  ],
+  learning_objectives: string[],
+  tips: string[],
+  homework?: string
+}
+```
+
+**1.4 User Program Progress Table:**
+```sql
+CREATE TABLE user_program_progress (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  program_id UUID NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
+  current_day INTEGER DEFAULT 1,
+  started_at TIMESTAMPTZ DEFAULT NOW(),
+  last_activity_at TIMESTAMPTZ DEFAULT NOW(),
+  completed_at TIMESTAMPTZ,
+  status TEXT DEFAULT 'active', -- 'active' | 'completed' | 'paused' | 'abandoned'
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id, program_id)
+);
+
+CREATE INDEX idx_user_program_progress_user_id ON user_program_progress(user_id);
+CREATE INDEX idx_user_program_progress_status ON user_program_progress(user_id, status);
+```
+
+**1.5 Program Day Completions Table:**
+```sql
+CREATE TABLE program_day_completions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_progress_id UUID NOT NULL REFERENCES user_program_progress(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL,
+  notes TEXT,
+  mood_rating INTEGER CHECK (mood_rating >= 1 AND mood_rating <= 5),
+  time_spent_minutes INTEGER,
+  completed_at TIMESTAMPTZ DEFAULT NOW(),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_progress_id, day_number)
+);
+
+CREATE INDEX idx_program_day_completions_progress_id ON program_day_completions(user_progress_id);
+CREATE INDEX idx_program_day_completions_day ON program_day_completions(user_progress_id, day_number);
+```
+
+**1.6 RLS Policies:**
+```sql
+-- Programs are public (everyone can view)
+ALTER TABLE programs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Programs are viewable by everyone" ON programs FOR SELECT USING (is_published = true);
+
+-- Program days are public
+ALTER TABLE program_days ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Program days are viewable by everyone" ON program_days FOR SELECT USING (true);
+
+-- Users can only see their own progress
+ALTER TABLE user_program_progress ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can view their own progress" ON user_program_progress FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users can insert their own progress" ON user_program_progress FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can update their own progress" ON user_program_progress FOR UPDATE USING (auth.uid() = user_id);
+
+-- Users can only see their own completions
+ALTER TABLE program_day_completions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can view their own completions" ON program_day_completions FOR SELECT USING (
+  EXISTS (SELECT 1 FROM user_program_progress WHERE id = user_progress_id AND user_id = auth.uid())
+);
+CREATE POLICY "Users can insert their own completions" ON program_day_completions FOR INSERT WITH CHECK (
+  EXISTS (SELECT 1 FROM user_program_progress WHERE id = user_progress_id AND user_id = auth.uid())
+);
+```
+
+---
+
+#### Step 2: Type Definitions
+
+**2.1 Add to `lib/types/database.ts`:**
+
+```typescript
+/**
+ * Guided Programs Types
+ */
+export type ProgramCategory = "anxiety" | "gratitude" | "cbt" | "sleep" | "stress" | "depression" | "general";
+export type ProgramDifficulty = "beginner" | "intermediate" | "advanced";
+export type ProgramStatus = "active" | "completed" | "paused" | "abandoned";
+
+export type ActivityType = "reading" | "exercise" | "journaling" | "reflection" | "video" | "meditation";
+
+export type ProgramActivity = {
+  type: ActivityType;
+  title: string;
+  description: string;
+  duration_minutes?: number;
+  exercise_type?: ExerciseType;
+  journal_prompt?: string;
+  content?: string;
+};
+
+export type ProgramDayContent = {
+  activities: ProgramActivity[];
+  learning_objectives: string[];
+  tips: string[];
+  homework?: string;
+};
+
+export type DbProgram = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  long_description: string | null;
+  duration_days: number;
+  category: ProgramCategory;
+  difficulty_level: ProgramDifficulty;
+  image_url: string | null;
+  is_published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbProgramDay = {
+  id: string;
+  program_id: string;
+  day_number: number;
+  title: string;
+  description: string;
+  content: ProgramDayContent;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbUserProgramProgress = {
+  id: string;
+  user_id: string;
+  program_id: string;
+  current_day: number;
+  started_at: string;
+  last_activity_at: string;
+  completed_at: string | null;
+  status: ProgramStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbProgramDayCompletion = {
+  id: string;
+  user_progress_id: string;
+  day_number: number;
+  notes: string | null;
+  mood_rating: number | null;
+  time_spent_minutes: number | null;
+  completed_at: string;
+  created_at: string;
+};
+
+// Composite types for UI
+export type ProgramWithDays = DbProgram & {
+  days: DbProgramDay[];
+};
+
+export type UserProgramWithDetails = DbUserProgramProgress & {
+  program: DbProgram;
+  completions: DbProgramDayCompletion[];
+  completion_percentage: number;
+  days_remaining: number;
+};
+
+export type ProgramStats = {
+  total_programs: number;
+  active_programs: number;
+  completed_programs: number;
+  total_days_completed: number;
+  current_streaks: {
+    program_id: string;
+    program_name: string;
+    consecutive_days: number;
+  }[];
+};
+```
+
+---
+
+#### Step 3: Seed Data for Initial Programs
+
+**3.1 Create Seed File:**
+- [ ] `supabase/seed-programs.sql`
+
+**3.2 Program 1: 7-Day Anxiety Relief**
+```sql
+-- Insert program
+INSERT INTO programs (name, slug, description, long_description, duration_days, category, difficulty_level, sort_order)
+VALUES (
+  '7-Day Anxiety Relief',
+  '7-day-anxiety-relief',
+  'Learn practical techniques to manage anxiety through breathing, grounding, and mindfulness exercises.',
+  'This evidence-based program combines cognitive behavioral therapy (CBT) principles with mindfulness techniques to help you understand and manage anxiety. Each day builds on the previous, creating a sustainable anxiety management toolkit.',
+  7,
+  'anxiety',
+  'beginner',
+  1
+) RETURNING id;
+
+-- Insert days (use returned id)
+INSERT INTO program_days (program_id, day_number, title, description, content) VALUES
+(
+  '<PROGRAM_ID>',
+  1,
+  'Understanding Anxiety',
+  'Learn what anxiety is, how it affects your body and mind, and begin your journey to relief.',
+  '{"activities": [{"type": "reading", "title": "What is Anxiety?", "description": "Understanding the science behind anxiety", "duration_minutes": 10, "content": "Anxiety is your body''s natural response to stress..."}, {"type": "exercise", "title": "Box Breathing", "description": "Practice your first calming technique", "duration_minutes": 5, "exercise_type": "breathing"}], "learning_objectives": ["Understand the physiological response of anxiety", "Recognize your personal anxiety triggers", "Learn your first breathing technique"], "tips": ["Keep a journal of anxiety triggers today", "Practice box breathing whenever you feel stressed"]}'
+),
+(
+  '<PROGRAM_ID>',
+  2,
+  'Grounding Techniques',
+  'Connect with the present moment using the 5-4-3-2-1 method.',
+  '{"activities": [{"type": "exercise", "title": "5-4-3-2-1 Grounding", "description": "Engage all five senses to anchor yourself in the present", "duration_minutes": 10, "exercise_type": "grounding"}, {"type": "journaling", "title": "Reflection", "description": "Write about a time grounding helped you", "duration_minutes": 10, "journal_prompt": "Describe a moment today when you felt anxious. How did grounding help?"}], "learning_objectives": ["Master the 5-4-3-2-1 technique", "Understand how sensory awareness reduces anxiety", "Practice present-moment awareness"], "tips": ["Use grounding when you notice anxiety building", "Practice in calm moments to build the skill"]}'
+),
+-- Continue for days 3-7...
+(
+  '<PROGRAM_ID>',
+  3,
+  'Challenging Anxious Thoughts',
+  'Learn to identify and reframe negative thought patterns.',
+  '{"activities": [{"type": "reading", "title": "Cognitive Distortions", "description": "Common thinking patterns that increase anxiety", "duration_minutes": 15}, {"type": "journaling", "title": "Thought Record", "description": "Practice identifying and challenging anxious thoughts", "duration_minutes": 15, "journal_prompt": "Write down an anxious thought you had today. Is it based on facts or assumptions? What evidence supports or contradicts it?"}], "learning_objectives": ["Identify common cognitive distortions", "Practice thought challenging", "Develop balanced thinking patterns"], "tips": ["Notice when you''re catastrophizing or mind-reading", "Ask yourself: What would I tell a friend with this thought?"]}'
+);
+-- Days 4-7 continue with: Progressive Muscle Relaxation, Sleep Hygiene, Physical Activity, Maintenance Plan
+```
+
+**3.3 Program 2: 14-Day Gratitude Journey**
+```sql
+INSERT INTO programs (name, slug, description, long_description, duration_days, category, difficulty_level, sort_order)
+VALUES (
+  '14-Day Gratitude Journey',
+  '14-day-gratitude-journey',
+  'Transform your mindset through daily gratitude practice backed by positive psychology research.',
+  'Research shows gratitude practice can significantly improve mood, reduce depression, and increase life satisfaction. This program guides you through 14 days of structured gratitude exercises, building a sustainable practice.',
+  14,
+  'gratitude',
+  'beginner',
+  2
+);
+-- 14 days of gratitude prompts...
+```
+
+**3.4 Program 3: 10-Day Sleep Recovery (Optional)**
+```sql
+INSERT INTO programs (name, slug, description, long_description, duration_days, category, difficulty_level, sort_order)
+VALUES (
+  '10-Day Sleep Recovery',
+  '10-day-sleep-recovery',
+  'Improve sleep quality through evidence-based sleep hygiene and relaxation techniques.',
+  'Poor sleep affects mental health significantly. This program combines CBT-I (Cognitive Behavioral Therapy for Insomnia) principles with relaxation exercises to help you reclaim restful sleep.',
+  10,
+  'sleep',
+  'beginner',
+  3
+);
+-- 10 days of sleep-focused content...
+```
+
+---
+
+#### Step 4: Server Actions
+
+**4.1 Create `app/actions/program-actions.ts`:**
+
+```typescript
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+
+// Get all available programs
+export async function getAvailablePrograms(category?: string) {
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("programs")
+    .select("*")
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true });
+
+  if (category) {
+    query = query.eq("category", category);
+  }
+
+  const { data, error } = await query;
+
+  if (error) throw error;
+  return data;
+}
+
+// Get program with all days
+export async function getProgramWithDays(programId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("programs")
+    .select(`
+      *,
+      days:program_days(*)
+    `)
+    .eq("id", programId)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+// Enroll user in program
+export async function enrollInProgram(programId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("user_program_progress")
+    .insert({
+      user_id: user.id,
+      program_id: programId,
+      current_day: 1,
+      status: "active"
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  revalidatePath("/protected/programs");
+  return data;
+}
+
+// Get user's progress for a program
+export async function getUserProgramProgress(programId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("user_program_progress")
+    .select(`
+      *,
+      program:programs(*),
+      completions:program_day_completions(*)
+    `)
+    .eq("user_id", user.id)
+    .eq("program_id", programId)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") return null; // Not enrolled
+    throw error;
+  }
+
+  return data;
+}
+
+// Get all user's enrolled programs
+export async function getUserPrograms(status?: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) throw new Error("Not authenticated");
+
+  let query = supabase
+    .from("user_program_progress")
+    .select(`
+      *,
+      program:programs(*),
+      completions:program_day_completions(*)
+    `)
+    .eq("user_id", user.id)
+    .order("last_activity_at", { ascending: false });
+
+  if (status) {
+    query = query.eq("status", status);
+  }
+
+  const { data, error } = await query;
+
+  if (error) throw error;
+  return data;
+}
+
+// Complete a program day
+export async function completeProgramDay(
+  progressId: string,
+  dayNumber: number,
+  notes?: string,
+  moodRating?: number,
+  timeSpentMinutes?: number
+) {
+  const supabase = await createClient();
+
+  // Insert completion
+  const { error: completionError } = await supabase
+    .from("program_day_completions")
+    .insert({
+      user_progress_id: progressId,
+      day_number: dayNumber,
+      notes,
+      mood_rating: moodRating,
+      time_spent_minutes: timeSpentMinutes
+    });
+
+  if (completionError) throw completionError;
+
+  // Get program to check total days
+  const { data: progress } = await supabase
+    .from("user_program_progress")
+    .select("program:programs(duration_days)")
+    .eq("id", progressId)
+    .single();
+
+  const totalDays = progress?.program?.duration_days || 0;
+  const isLastDay = dayNumber >= totalDays;
+
+  // Update progress
+  const { error: updateError } = await supabase
+    .from("user_program_progress")
+    .update({
+      current_day: isLastDay ? dayNumber : dayNumber + 1,
+      last_activity_at: new Date().toISOString(),
+      completed_at: isLastDay ? new Date().toISOString() : null,
+      status: isLastDay ? "completed" : "active"
+    })
+    .eq("id", progressId);
+
+  if (updateError) throw updateError;
+
+  revalidatePath("/protected/programs");
+  return { success: true, isLastDay };
+}
+
+// Pause program
+export async function pauseProgram(progressId: string) {
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("user_program_progress")
+    .update({ status: "paused" })
+    .eq("id", progressId);
+
+  if (error) throw error;
+  revalidatePath("/protected/programs");
+}
+
+// Resume program
+export async function resumeProgram(progressId: string) {
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("user_program_progress")
+    .update({
+      status: "active",
+      last_activity_at: new Date().toISOString()
+    })
+    .eq("id", progressId);
+
+  if (error) throw error;
+  revalidatePath("/protected/programs");
+}
+
+// Get program statistics
+export async function getProgramStats() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) throw new Error("Not authenticated");
+
+  const { data: programs } = await supabase
+    .from("user_program_progress")
+    .select(`
+      *,
+      program:programs(name),
+      completions:program_day_completions(*)
+    `)
+    .eq("user_id", user.id);
+
+  const stats = {
+    total_programs: programs?.length || 0,
+    active_programs: programs?.filter(p => p.status === "active").length || 0,
+    completed_programs: programs?.filter(p => p.status === "completed").length || 0,
+    total_days_completed: programs?.reduce((acc, p) => acc + (p.completions?.length || 0), 0) || 0
+  };
+
+  return stats;
+}
+```
+
+---
+
+#### Step 5: UI Components
+
+**5.1 Create `components/programs/program-card.tsx`:**
+- Display program name, description, duration
+- Show category badge
+- Show difficulty level
+- Enroll button or "Continue" if enrolled
+- Progress indicator if enrolled
+
+**5.2 Create `components/programs/program-progress-tracker.tsx`:**
+- Visual progress bar showing completed days
+- Current day indicator
+- Completion percentage
+- Days remaining
+
+**5.3 Create `components/programs/day-completion-form.tsx`:**
+- Mood rating (1-5)
+- Notes textarea
+- Time spent input
+- Mark Complete button
+
+**5.4 Create `components/programs/program-activity-card.tsx`:**
+- Render different activity types
+- Show duration
+- Link to exercises if exercise activity
+- Link to journal if journaling activity
+
+---
+
+#### Step 6: UI Pages
+
+**6.1 Create `app/protected/programs/page.tsx`:**
+- Programs library/browse page
+- Grid of program cards
+- Filter by category tabs
+- Sort options (duration, popularity)
+- Show enrolled programs at top
+
+**6.2 Create `app/protected/programs/[programId]/page.tsx`:**
+- Program overview page
+- Full description
+- Day-by-day outline
+- Enroll button or progress tracker
+- Reviews/testimonials section (future)
+
+**6.3 Create `app/protected/programs/[programId]/day/[dayNumber]/page.tsx`:**
+- Daily activity page
+- Day title and description
+- List of activities
+- Completion form
+- Navigation (Previous/Next day buttons)
+- Progress breadcrumb
+
+---
+
+#### Step 7: Dashboard Integration
+
+**7.1 Modify `app/protected/page.tsx`:**
+- Add "My Programs" section
+- Show active programs with progress
+- Quick "Continue" buttons
+- Link to browse all programs
+
+---
+
+#### Step 8: Navigation
+
+**8.1 Update Navigation:**
+- Add "Programs" link to main nav or sidebar
+- Add programs icon
+- Badge showing active program count
+
+---
+
+#### Implementation Checklist Summary:
+
+**Database & Types:**
+- [ ] Create migration file with all 4 tables + RLS policies
+- [ ] Add type definitions to database.ts
+- [ ] Create seed data for 2-3 initial programs
+- [ ] Run migrations in Supabase SQL editor
+- [ ] Run seed data
 
 **Server Actions:**
-- [ ] `app/actions/program-actions.ts` - Create file
-- [ ] `getAvailablePrograms()` - List all programs
-- [ ] `getProgramById(id)` - Get program with days
-- [ ] `enrollInProgram(userId, programId)` - Start program
-- [ ] `getProgramProgress(userId, programId)` - Get user's progress
-- [ ] `completeProgramDay(userId, programId, dayNumber, notes)` - Mark day complete
-- [ ] `pauseProgram(userId, programId)` - Pause program
-- [ ] `resumeProgram(userId, programId)` - Resume program
-- [ ] `getUserPrograms(userId)` - Get all enrolled programs
-
-**Type Definitions:**
-- [ ] `lib/types/database.ts` - Add interfaces:
-  - DbProgram
-  - DbProgramDay
-  - DbUserProgramProgress
-  - DbProgramDayCompletion
-  - ProgramWithDays
-  - UserProgramWithProgress
-
-**UI Pages:**
-- [ ] `app/protected/programs/page.tsx` - Programs library
-  - Grid of program cards
-  - Filter by category
-  - Enroll buttons
-- [ ] `app/protected/programs/[programId]/page.tsx` - Program detail
-  - Program description
-  - Day-by-day breakdown
-  - Enroll/Start button
-  - Progress tracker if enrolled
-- [ ] `app/protected/programs/[programId]/day/[dayNumber]/page.tsx` - Daily view
-  - Day title and description
-  - Activities/exercises for the day
-  - Completion form
-  - Navigation (previous/next day)
+- [ ] Create program-actions.ts with all 9 functions
+- [ ] Test each action in isolation
 
 **UI Components:**
-- [ ] `components/programs/program-card.tsx` - Card showing program info
-- [ ] `components/programs/program-progress-tracker.tsx` - Visual progress bar
-- [ ] `components/programs/day-completion-form.tsx` - Form to complete day
-- [ ] `components/programs/program-day-activity.tsx` - Render day content
+- [ ] program-card.tsx
+- [ ] program-progress-tracker.tsx
+- [ ] day-completion-form.tsx
+- [ ] program-activity-card.tsx
 
-**Dashboard Integration:**
-- [ ] `app/protected/page.tsx` - Add "Active Programs" section
-  - Show enrolled programs
-  - Show progress for each
-  - Quick link to continue
+**UI Pages:**
+- [ ] /programs (library)
+- [ ] /programs/[programId] (detail)
+- [ ] /programs/[programId]/day/[dayNumber] (daily view)
 
-**Navigation:**
-- [ ] Consider adding "Programs" to main navigation (or keep in dashboard)
+**Integration:**
+- [ ] Update dashboard with programs section
+- [ ] Update navigation
+- [ ] Add loading states
+- [ ] Add error handling
+- [ ] Add toast notifications for actions
+
+**Testing:**
+- [ ] Test enrollment flow
+- [ ] Test day completion
+- [ ] Test program completion
+- [ ] Test pause/resume
+- [ ] Test navigation between days
+- [ ] Test stats calculation
 
 ---
 

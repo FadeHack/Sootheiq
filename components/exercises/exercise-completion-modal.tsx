@@ -22,6 +22,11 @@ interface ExerciseCompletionModalProps {
   exerciseType: ExerciseType;
   exerciseName: string;
   durationSeconds?: number;
+  programContext?: {
+    programId: string;
+    dayNumber: number;
+    activityIndex: number;
+  } | null;
 }
 
 export function ExerciseCompletionModal({
@@ -30,6 +35,7 @@ export function ExerciseCompletionModal({
   exerciseType,
   exerciseName,
   durationSeconds,
+  programContext,
 }: ExerciseCompletionModalProps) {
   const [moodBefore, setMoodBefore] = useState<number | null>(null);
   const [moodAfter, setMoodAfter] = useState<number | null>(null);
@@ -46,7 +52,8 @@ export function ExerciseCompletionModal({
         durationSeconds || null,
         moodBefore,
         moodAfter,
-        notes || null
+        notes || null,
+        programContext || undefined
       );
 
       if (result.success) {
@@ -59,6 +66,13 @@ export function ExerciseCompletionModal({
         setMoodAfter(null);
         setNotes("");
         onOpenChange(false);
+
+        // If this was a program exercise, redirect back to program
+        if (programContext) {
+          setTimeout(() => {
+            window.location.href = `/protected/programs/${programContext.programId}/day/${programContext.dayNumber}`;
+          }, 1500);
+        }
       } else {
         toast.error("Error", {
           description: result.error || "Failed to log exercise completion",

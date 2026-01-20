@@ -44,6 +44,11 @@ export async function createJournalEntry(
     }
 
     revalidatePath("/protected/journal");
+    revalidatePath("/protected/journal/guided");
+    // If this is a program-linked entry, revalidate the program page
+    if (entry.program_id && entry.day_number) {
+      revalidatePath(`/protected/programs/${entry.program_id}/day/${entry.day_number}`);
+    }
     return { data, error: null };
   } catch (error) {
     console.error("Unexpected error creating journal entry:", error);
@@ -276,6 +281,46 @@ export async function toggleJournalFavorite(
     console.error("Unexpected error toggling journal favorite:", error);
     return {
       success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Get journal entries for a specific program day
+ */
+export async function getProgramDayJournalEntries(
+  programId: string,
+  dayNumber: number
+): Promise<{ data: DbJournalEntry[] | null; error: string | null }> {
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { data: null, error: "Unauthorized" };
+    }
+
+    const { data, error } = await supabase
+      .from("journal_entries")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("program_id", programId)
+      .eq("day_number", dayNumber)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching program day journal entries:", error);
+      return { data: null, error: error.message };
+    }
+
+    return { data, error: null };
+  } catch (error) {
+    console.error("Unexpected error fetching program day journal entries:", error);
+    return {
+      data: null,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }

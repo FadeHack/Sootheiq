@@ -150,6 +150,10 @@ export type DbJournalEntry = {
   mood_after: MoodLabel | null;
   tags: string[];
   is_favorite: boolean;
+  program_id: string | null;
+  day_number: number | null;
+  activity_index: number | null;
+  completed_for_program: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -162,6 +166,10 @@ export type DbJournalEntryInsert = {
   mood_after?: MoodLabel | null;
   tags?: string[];
   is_favorite?: boolean;
+  program_id?: string | null;
+  day_number?: number | null;
+  activity_index?: number | null;
+  completed_for_program?: boolean;
 };
 
 export type DbJournalEntryUpdate = {
@@ -185,6 +193,10 @@ export type DbExerciseCompletion = {
   mood_before: number | null; // 1-5
   mood_after: number | null; // 1-5
   notes: string | null;
+  program_id: string | null;
+  day_number: number | null;
+  activity_index: number | null;
+  completed_for_program: boolean;
   completed_at: string;
   created_at: string;
 };
@@ -197,6 +209,10 @@ export type DbExerciseCompletionInsert = {
   mood_before?: number | null;
   mood_after?: number | null;
   notes?: string | null;
+  program_id?: string | null;
+  day_number?: number | null;
+  activity_index?: number | null;
+  completed_for_program?: boolean;
 };
 
 export type ExerciseStats = {
@@ -212,4 +228,120 @@ export type ExerciseStats = {
     grounding: number;
     "muscle-relaxation": number;
   };
+};
+
+/**
+ * Guided Programs Types
+ */
+export type ProgramCategory =
+  | "anxiety"
+  | "gratitude"
+  | "cbt"
+  | "sleep"
+  | "stress"
+  | "depression"
+  | "general";
+
+export type ProgramDifficulty = "beginner" | "intermediate" | "advanced";
+
+export type ProgramStatus = "active" | "completed" | "paused" | "abandoned";
+
+export type ActivityType =
+  | "reading"
+  | "exercise"
+  | "journaling"
+  | "reflection"
+  | "video"
+  | "meditation";
+
+export type ProgramActivity = {
+  type: ActivityType;
+  title: string;
+  description: string;
+  duration_minutes?: number;
+  exercise_type?: ExerciseType;
+  journal_prompt?: string;
+  content?: string;
+};
+
+export type ProgramDayContent = {
+  activities: ProgramActivity[];
+  learning_objectives: string[];
+  tips: string[];
+  homework?: string;
+};
+
+export type DbProgram = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  long_description: string | null;
+  duration_days: number;
+  category: ProgramCategory;
+  difficulty_level: ProgramDifficulty;
+  image_url: string | null;
+  is_published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbProgramDay = {
+  id: string;
+  program_id: string;
+  day_number: number;
+  title: string;
+  description: string;
+  content: ProgramDayContent;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbUserProgramProgress = {
+  id: string;
+  user_id: string;
+  program_id: string;
+  current_day: number;
+  started_at: string;
+  last_activity_at: string;
+  completed_at: string | null;
+  status: ProgramStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DbProgramDayCompletion = {
+  id: string;
+  user_progress_id: string;
+  day_number: number;
+  notes: string | null;
+  mood_rating: number | null;
+  time_spent_minutes: number | null;
+  completed_at: string;
+  created_at: string;
+};
+
+// Composite types for UI
+export type ProgramWithDays = DbProgram & {
+  days: DbProgramDay[];
+};
+
+export type UserProgramWithDetails = DbUserProgramProgress & {
+  program: DbProgram;
+  completions: DbProgramDayCompletion[];
+  completion_percentage: number;
+  days_remaining: number;
+};
+
+export type ProgramStats = {
+  total_programs: number;
+  active_programs: number;
+  completed_programs: number;
+  total_days_completed: number;
+  current_streaks: {
+    program_id: string;
+    program_name: string;
+    consecutive_days: number;
+  }[];
 };

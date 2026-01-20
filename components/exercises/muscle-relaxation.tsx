@@ -7,6 +7,11 @@ import { ExerciseCompletionModal } from "./exercise-completion-modal";
 
 type MuscleRelaxationProps = {
   onBack: () => void;
+  programContext?: {
+    programId: string;
+    dayNumber: number;
+    activityIndex: number;
+  } | null;
 };
 
 const MUSCLE_GROUPS = [
@@ -23,7 +28,7 @@ const MUSCLE_GROUPS = [
 
 type Phase = "tense" | "relax" | "rest";
 
-export function MuscleRelaxation({ onBack }: MuscleRelaxationProps) {
+export function MuscleRelaxation({ onBack, programContext }: MuscleRelaxationProps) {
   const [currentGroup, setCurrentGroup] = useState(0);
   const [phase, setPhase] = useState<Phase>("tense");
   const [secondsLeft, setSecondsLeft] = useState(5);
@@ -127,6 +132,7 @@ export function MuscleRelaxation({ onBack }: MuscleRelaxationProps) {
           exerciseType="muscle-relaxation"
           exerciseName="Progressive Muscle Relaxation"
           durationSeconds={exerciseDuration}
+          programContext={programContext}
         />
       </div>
     );

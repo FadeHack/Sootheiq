@@ -78,7 +78,15 @@ const BREATHING_TECHNIQUES: BreathingTechnique[] = [
 
 type Phase = "inhale" | "hold1" | "exhale" | "hold2" | "complete";
 
-export function BreathingExercise() {
+interface BreathingExerciseProps {
+  programContext?: {
+    programId: string;
+    dayNumber: number;
+    activityIndex: number;
+  } | null;
+}
+
+export function BreathingExercise({ programContext }: BreathingExerciseProps = {}) {
   const [selectedTechnique, setSelectedTechnique] = useState<BreathingTechnique>(
     BREATHING_TECHNIQUES[0]
   );
@@ -420,6 +428,7 @@ export function BreathingExercise() {
         exerciseType="breathing"
         exerciseName={selectedTechnique.name}
         durationSeconds={exerciseDuration}
+        programContext={programContext}
       />
     </div>
   );

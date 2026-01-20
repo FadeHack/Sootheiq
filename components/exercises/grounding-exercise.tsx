@@ -7,6 +7,11 @@ import { ExerciseCompletionModal } from "./exercise-completion-modal";
 
 type GroundingExerciseProps = {
   onBack: () => void;
+  programContext?: {
+    programId: string;
+    dayNumber: number;
+    activityIndex: number;
+  } | null;
 };
 
 const FIVE_SENSES_STEPS = [
@@ -42,7 +47,7 @@ const FIVE_SENSES_STEPS = [
   },
 ];
 
-export function GroundingExercise({ onBack }: GroundingExerciseProps) {
+export function GroundingExercise({ onBack, programContext }: GroundingExerciseProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
@@ -113,6 +118,7 @@ export function GroundingExercise({ onBack }: GroundingExerciseProps) {
           exerciseType="grounding"
           exerciseName="5-4-3-2-1 Grounding"
           durationSeconds={exerciseDuration}
+          programContext={programContext}
         />
       </div>
     );

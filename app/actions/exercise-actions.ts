@@ -14,6 +14,10 @@ export interface ExerciseCompletion {
   mood_before: number | null;
   mood_after: number | null;
   notes: string | null;
+  program_id: string | null;
+  day_number: number | null;
+  activity_index: number | null;
+  completed_for_program: boolean;
   completed_at: string;
   created_at: string;
 }
@@ -42,7 +46,12 @@ export async function logExerciseCompletion(
   durationSeconds: number | null = null,
   moodBefore: number | null = null,
   moodAfter: number | null = null,
-  notes: string | null = null
+  notes: string | null = null,
+  programContext?: {
+    programId: string;
+    dayNumber: number;
+    activityIndex: number;
+  }
 ) {
   try {
     const supabase = await createClient();
@@ -68,6 +77,10 @@ export async function logExerciseCompletion(
         mood_before: moodBefore,
         mood_after: moodAfter,
         notes: notes,
+        program_id: programContext?.programId || null,
+        day_number: programContext?.dayNumber || null,
+        activity_index: programContext?.activityIndex || null,
+        completed_for_program: !!programContext,
       })
       .select()
       .single();
@@ -81,6 +94,11 @@ export async function logExerciseCompletion(
     revalidatePath("/protected");
     revalidatePath("/protected/exercises");
     revalidatePath("/protected/exercises/history");
+
+    // If this is a program-linked completion, revalidate the program page
+    if (programContext) {
+      revalidatePath(`/protected/programs/${programContext.programId}/day/${programContext.dayNumber}`);
+    }
 
     return { success: true, data };
   } catch (error) {
@@ -168,7 +186,7 @@ export async function getExerciseStats(): Promise<{
 
     const favoriteExercise =
       Object.keys(exerciseCounts).length > 0
-        ? Object.entries(exerciseCounts).sort((a, b) => b[1] - a[1])[0][0]
+        ? (Object.entries(exerciseCounts).sort((a, b) => (b[1] as number) - (a[1] as number))[0]?.[0] ?? null)
         : null;
 
     // Calculate average mood improvement
@@ -361,5 +379,51 @@ export async function deleteExerciseCompletion(completionId: string) {
   } catch (error) {
     console.error("Error in deleteExerciseCompletion:", error);
     return { success: false, error: "Failed to delete exercise completion" };
+  }
+}
+
+/**
+ * Get exercise completions for a specific program day
+ */
+export async function getProgramDayExerciseCompletions(
+  programId: string,
+  dayNumber: number
+): Promise<{
+  success: boolean;
+  data?: ExerciseCompletion[];
+  error?: string;
+}> {
+  try {
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return { success: false, error: "User not authenticated" };
+    }
+
+    const { data: completions, error } = await supabase
+      .from("exercise_completions")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("program_id", programId)
+      .eq("day_number", dayNumber)
+      .order("completed_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching program day exercise completions:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data: completions || [] };
+  } catch (error) {
+    console.error("Error in getProgramDayExerciseCompletions:", error);
+    return {
+      success: false,
+      error: "Failed to get program day exercise completions",
+    };
   }
 }

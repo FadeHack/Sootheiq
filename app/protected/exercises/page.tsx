@@ -1,14 +1,21 @@
 "use client";
 
-import { useState, ReactNode } from "react";
+import { useState, ReactNode, useEffect } from "react";
 import { ArrowLeft, Wind, Hand, Brain, Flower2 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ExerciseCard } from "@/components/exercises/exercise-card";
 import { BreathingExercise } from "@/components/exercises/breathing-exercise";
 import { GroundingExercise } from "@/components/exercises/grounding-exercise";
 import { MuscleRelaxation } from "@/components/exercises/muscle-relaxation";
 
 type ExerciseType = "library" | "breathing" | "grounding" | "muscle-relaxation";
+
+interface ProgramContext {
+  programId: string;
+  dayNumber: number;
+  activityIndex: number;
+}
 
 function ExercisesLayout({ children }: { children: ReactNode }) {
   return (
@@ -30,24 +37,55 @@ function ExercisesLayout({ children }: { children: ReactNode }) {
 }
 
 export default function ExercisesPage() {
+  const searchParams = useSearchParams();
   const [currentView, setCurrentView] = useState<ExerciseType>("library");
+  const [programContext, setProgramContext] = useState<ProgramContext | null>(null);
+
+  // Extract program context from URL params
+  useEffect(() => {
+    const type = searchParams.get("type") as ExerciseType | null;
+    const programId = searchParams.get("programId");
+    const dayNumber = searchParams.get("dayNumber");
+    const activityIndex = searchParams.get("activityIndex");
+
+    if (type && ["breathing", "grounding", "muscle-relaxation"].includes(type)) {
+      setCurrentView(type);
+    }
+
+    if (programId && dayNumber && activityIndex) {
+      setProgramContext({
+        programId,
+        dayNumber: parseInt(dayNumber),
+        activityIndex: parseInt(activityIndex),
+      });
+    }
+  }, [searchParams]);
+
+  const handleBack = () => {
+    if (programContext) {
+      // Redirect back to program day
+      window.location.href = `/protected/programs/${programContext.programId}/day/${programContext.dayNumber}`;
+    } else {
+      setCurrentView("library");
+    }
+  };
 
   if (currentView === "breathing") {
     return (
       <ExercisesLayout>
         <div className="mb-8">
           <button
-            onClick={() => setCurrentView("library")}
+            onClick={handleBack}
             className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Exercise Library
+            {programContext ? "Back to Program" : "Back to Exercise Library"}
           </button>
           <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent">
             Breathing Exercises
           </h1>
         </div>
-        <BreathingExercise />
+        <BreathingExercise programContext={programContext} />
       </ExercisesLayout>
     );
   }
@@ -55,7 +93,7 @@ export default function ExercisesPage() {
   if (currentView === "grounding") {
     return (
       <ExercisesLayout>
-        <GroundingExercise onBack={() => setCurrentView("library")} />
+        <GroundingExercise onBack={handleBack} programContext={programContext} />
       </ExercisesLayout>
     );
   }
@@ -63,7 +101,7 @@ export default function ExercisesPage() {
   if (currentView === "muscle-relaxation") {
     return (
       <ExercisesLayout>
-        <MuscleRelaxation onBack={() => setCurrentView("library")} />
+        <MuscleRelaxation onBack={handleBack} programContext={programContext} />
       </ExercisesLayout>
     );
   }
