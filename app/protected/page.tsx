@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Heart, MessageCircle, Sparkles, Clock, History, ArrowRight, TrendingUp, Wind, BookOpen } from "lucide-react";
+import { Heart, MessageCircle, Sparkles, Clock, History, ArrowRight, TrendingUp, Wind, BookOpen, Activity, Trophy } from "lucide-react";
 import { getUserSessions, getUserStats, getRecentSession } from "@/app/actions/session-actions";
 import { getMoodEntries, getMoodStats } from "@/app/actions/mood-actions";
 import { getJournalEntries } from "@/app/actions/journal-actions";
 import { getUserProfile } from "@/app/actions/profile-actions";
+import { getExerciseStats } from "@/app/actions/exercise-actions";
 import { formatDistanceToNow } from "date-fns";
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,7 @@ export default async function ProtectedPage() {
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const { data: recentMoods } = await getMoodEntries({
-    limit: 3,
+    limit: 2,
     startDate: sevenDaysAgo.toISOString(),
   });
   const { averageMood, totalEntries: totalMoodEntries } = await getMoodStats({
@@ -49,7 +50,11 @@ export default async function ProtectedPage() {
   });
 
   // Get recent journal entries
-  const { data: recentJournalEntries } = await getJournalEntries({ limit: 3 });
+  const { data: recentJournalEntries } = await getJournalEntries({ limit: 2 });
+
+  // Get exercise stats
+  const exerciseStatsResult = await getExerciseStats();
+  const exerciseStats = exerciseStatsResult.success ? exerciseStatsResult.data : null;
 
   const lastSessionDate = recentSessions?.[0]?.started_at
     ? formatDistanceToNow(new Date(recentSessions[0].started_at), { addSuffix: true })
@@ -179,28 +184,77 @@ export default async function ProtectedPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-xl">
-                  <Wind className="w-5 h-5 text-white" />
+                  <Activity className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="text-lg font-bold">Exercises</h3>
               </div>
               <Link href="/protected/exercises" className="text-sm text-primary hover:underline">
-                Browse
+                {exerciseStats && exerciseStats.total_completions > 0 ? "Browse" : "Start"}
               </Link>
             </div>
 
-            <div className="text-center py-6">
-              <div className="w-16 h-16 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 rounded-full flex items-center justify-center mx-auto mb-3 animate-breathe">
-                <Wind className="w-8 h-8 text-teal-500" />
+            {exerciseStats && exerciseStats.total_completions > 0 ? (
+              <div className="space-y-4">
+                {/* Stats */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="glass rounded-lg p-3">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
+                      <Trophy className="w-3 h-3" />
+                      Streak
+                    </div>
+                    <div className="text-2xl font-bold">{exerciseStats.current_streak}</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Best: {exerciseStats.longest_streak}
+                    </div>
+                  </div>
+                  <div className="glass rounded-lg p-3">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
+                      <Activity className="w-3 h-3" />
+                      Total
+                    </div>
+                    <div className="text-2xl font-bold">{exerciseStats.total_completions}</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {exerciseStats.this_week_completions} this week
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mood Improvement */}
+                {exerciseStats.average_mood_improvement !== null && exerciseStats.average_mood_improvement > 0 && (
+                  <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-green-600 dark:text-green-400" />
+                      <div className="text-xs">
+                        <span className="font-medium text-green-900 dark:text-green-100">
+                          +{exerciseStats.average_mood_improvement.toFixed(1)} avg boost
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* View History */}
+                <Link href="/protected/exercises/history" className="block mt-1">
+                  <button className="w-full text-xs px-4 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white rounded-full font-medium transition-all">
+                    View History
+                  </button>
+                </Link>
               </div>
-              <p className="text-sm text-muted-foreground mb-3">
-                Breathing, grounding & relaxation
-              </p>
-              <Link href="/protected/exercises">
-                <button className="text-xs px-4 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white rounded-full font-medium transition-all">
-                  View Exercises
-                </button>
-              </Link>
-            </div>
+            ) : (
+              <div className="text-center py-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 rounded-full flex items-center justify-center mx-auto mb-2 animate-breathe">
+                  <Wind className="w-6 h-6 text-teal-500" />
+                </div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Breathing, grounding & relaxation
+                </p>
+                <Link href="/protected/exercises">
+                  <button className="text-xs px-4 py-2 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white rounded-full font-medium transition-all">
+                    View Exercises
+                  </button>
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Journal Card */}

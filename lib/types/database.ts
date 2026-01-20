@@ -170,3 +170,46 @@ export type DbJournalEntryUpdate = {
   tags?: string[];
   is_favorite?: boolean;
 };
+
+/**
+ * Exercise Completion Types
+ */
+export type ExerciseType = "breathing" | "grounding" | "muscle-relaxation";
+
+export type DbExerciseCompletion = {
+  id: string;
+  user_id: string;
+  exercise_type: ExerciseType;
+  exercise_name: string;
+  duration_seconds: number | null;
+  mood_before: number | null; // 1-5
+  mood_after: number | null; // 1-5
+  notes: string | null;
+  completed_at: string;
+  created_at: string;
+};
+
+export type DbExerciseCompletionInsert = {
+  user_id: string;
+  exercise_type: ExerciseType;
+  exercise_name: string;
+  duration_seconds?: number | null;
+  mood_before?: number | null;
+  mood_after?: number | null;
+  notes?: string | null;
+};
+
+export type ExerciseStats = {
+  total_completions: number;
+  this_week_completions: number;
+  this_month_completions: number;
+  current_streak: number;
+  longest_streak: number;
+  favorite_exercise: string | null;
+  average_mood_improvement: number | null;
+  by_type: {
+    breathing: number;
+    grounding: number;
+    "muscle-relaxation": number;
+  };
+};

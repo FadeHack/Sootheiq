@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Play, Pause, RotateCcw, CheckCircle2, ArrowLeft } from "lucide-react";
+import { ExerciseCompletionModal } from "./exercise-completion-modal";
 
 type MuscleRelaxationProps = {
   onBack: () => void;
@@ -28,6 +29,8 @@ export function MuscleRelaxation({ onBack }: MuscleRelaxationProps) {
   const [secondsLeft, setSecondsLeft] = useState(5);
   const [isActive, setIsActive] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [exerciseStartTime] = useState<number>(Date.now());
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
@@ -72,6 +75,12 @@ export function MuscleRelaxation({ onBack }: MuscleRelaxationProps) {
     setIsActive(!isActive);
   };
 
+  const handleComplete = () => {
+    setShowCompletionModal(true);
+  };
+
+  const exerciseDuration = Math.floor((Date.now() - exerciseStartTime) / 1000);
+
   if (completed) {
     return (
       <div className="space-y-6">
@@ -90,17 +99,35 @@ export function MuscleRelaxation({ onBack }: MuscleRelaxationProps) {
             how relaxed your body feels.
           </p>
           <div className="flex gap-3 justify-center">
+            <Button
+              onClick={handleComplete}
+              className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white"
+            >
+              <CheckCircle2 className="w-4 h-4 mr-2" />
+              Mark as Complete
+            </Button>
             <Button onClick={reset} variant="outline">
               Practice Again
             </Button>
-            <Button
-              onClick={onBack}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-            >
+            <Button onClick={onBack} variant="outline">
               Choose Another Exercise
             </Button>
           </div>
         </div>
+
+        {/* Completion Modal */}
+        <ExerciseCompletionModal
+          open={showCompletionModal}
+          onOpenChange={(open) => {
+            setShowCompletionModal(open);
+            if (!open) {
+              reset();
+            }
+          }}
+          exerciseType="muscle-relaxation"
+          exerciseName="Progressive Muscle Relaxation"
+          durationSeconds={exerciseDuration}
+        />
       </div>
     );
   }

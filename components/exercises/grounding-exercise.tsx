@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Circle, ArrowLeft } from "lucide-react";
+import { ExerciseCompletionModal } from "./exercise-completion-modal";
 
 type GroundingExerciseProps = {
   onBack: () => void;
@@ -44,6 +45,8 @@ const FIVE_SENSES_STEPS = [
 export function GroundingExercise({ onBack }: GroundingExerciseProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [exerciseStartTime] = useState<number>(Date.now());
 
   const handleNext = () => {
     if (currentStep < FIVE_SENSES_STEPS.length - 1) {
@@ -57,6 +60,12 @@ export function GroundingExercise({ onBack }: GroundingExerciseProps) {
     setCurrentStep(0);
     setCompleted(false);
   };
+
+  const handleComplete = () => {
+    setShowCompletionModal(true);
+  };
+
+  const exerciseDuration = Math.floor((Date.now() - exerciseStartTime) / 1000);
 
   if (completed) {
     return (
@@ -76,17 +85,35 @@ export function GroundingExercise({ onBack }: GroundingExerciseProps) {
             notice how you feel.
           </p>
           <div className="flex gap-3 justify-center">
+            <Button
+              onClick={handleComplete}
+              className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white"
+            >
+              <CheckCircle2 className="w-4 h-4 mr-2" />
+              Mark as Complete
+            </Button>
             <Button onClick={handleReset} variant="outline">
               Practice Again
             </Button>
-            <Button
-              onClick={onBack}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-            >
+            <Button onClick={onBack} variant="outline">
               Choose Another Exercise
             </Button>
           </div>
         </div>
+
+        {/* Completion Modal */}
+        <ExerciseCompletionModal
+          open={showCompletionModal}
+          onOpenChange={(open) => {
+            setShowCompletionModal(open);
+            if (!open) {
+              handleReset();
+            }
+          }}
+          exerciseType="grounding"
+          exerciseName="5-4-3-2-1 Grounding"
+          durationSeconds={exerciseDuration}
+        />
       </div>
     );
   }

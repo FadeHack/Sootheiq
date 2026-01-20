@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Play, Pause, RotateCcw, Wind, Heart, Sparkles } from "lucide-react";
+import { Play, Pause, RotateCcw, Wind, Heart, Sparkles, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ExerciseCompletionModal } from "./exercise-completion-modal";
 
 type BreathingTechnique = {
   id: string;
@@ -86,6 +87,9 @@ export function BreathingExercise() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [currentCycle, setCurrentCycle] = useState(1);
   const [totalCycles] = useState(selectedTechnique.cycles);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [exerciseDuration, setExerciseDuration] = useState(0);
+  const [exerciseStartTime, setExerciseStartTime] = useState<number | null>(null);
 
   const getPhaseDetails = useCallback(
     (currentPhase: Phase) => {
@@ -157,13 +161,28 @@ export function BreathingExercise() {
     setPhase("inhale");
     setSecondsLeft(selectedTechnique.pattern.inhale);
     setCurrentCycle(1);
+    setExerciseStartTime(null);
+    setExerciseDuration(0);
   };
 
   const toggleActive = () => {
     if (!isActive) {
       setSecondsLeft(getPhaseDetails(phase).duration);
+      // Start timing the exercise
+      if (exerciseStartTime === null) {
+        setExerciseStartTime(Date.now());
+      }
     }
     setIsActive(!isActive);
+  };
+
+  const handleComplete = () => {
+    // Calculate total duration
+    if (exerciseStartTime) {
+      const duration = Math.floor((Date.now() - exerciseStartTime) / 1000);
+      setExerciseDuration(duration);
+    }
+    setShowCompletionModal(true);
   };
 
   useEffect(() => {
@@ -306,7 +325,7 @@ export function BreathingExercise() {
                     </>
                   ) : (
                     <div>
-                      <Sparkles className="w-12 h-12 mx-auto mb-2" />
+                      <CheckCircle className="w-12 h-12 mx-auto mb-2" />
                       <p className="text-2xl font-bold">Complete!</p>
                       <p className="text-sm mt-1">Well done</p>
                     </div>
@@ -319,34 +338,57 @@ export function BreathingExercise() {
 
         {/* Controls */}
         <div className="flex items-center justify-center gap-4">
-          <Button
-            onClick={toggleActive}
-            disabled={phase === "complete"}
-            size="lg"
-            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8"
-          >
-            {isActive ? (
-              <>
-                <Pause className="w-5 h-5 mr-2" />
-                Pause
-              </>
-            ) : (
-              <>
-                <Play className="w-5 h-5 mr-2" />
-                {phase === "complete" ? "Start Again" : currentCycle === 1 ? "Start" : "Resume"}
-              </>
-            )}
-          </Button>
+          {phase === "complete" ? (
+            <>
+              <Button
+                onClick={handleComplete}
+                size="lg"
+                className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-8"
+              >
+                <CheckCircle className="w-5 h-5 mr-2" />
+                Mark as Complete
+              </Button>
+              <Button
+                onClick={reset}
+                variant="outline"
+                size="lg"
+                className="border-2"
+              >
+                <RotateCcw className="w-5 h-5 mr-2" />
+                Start Again
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                onClick={toggleActive}
+                size="lg"
+                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8"
+              >
+                {isActive ? (
+                  <>
+                    <Pause className="w-5 h-5 mr-2" />
+                    Pause
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5 mr-2" />
+                    {currentCycle === 1 ? "Start" : "Resume"}
+                  </>
+                )}
+              </Button>
 
-          <Button
-            onClick={reset}
-            variant="outline"
-            size="lg"
-            className="border-2"
-          >
-            <RotateCcw className="w-5 h-5 mr-2" />
-            Reset
-          </Button>
+              <Button
+                onClick={reset}
+                variant="outline"
+                size="lg"
+                className="border-2"
+              >
+                <RotateCcw className="w-5 h-5 mr-2" />
+                Reset
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -365,6 +407,20 @@ export function BreathingExercise() {
           ))}
         </ul>
       </div>
+
+      {/* Completion Modal */}
+      <ExerciseCompletionModal
+        open={showCompletionModal}
+        onOpenChange={(open) => {
+          setShowCompletionModal(open);
+          if (!open) {
+            reset(); // Reset exercise when modal closes
+          }
+        }}
+        exerciseType="breathing"
+        exerciseName={selectedTechnique.name}
+        durationSeconds={exerciseDuration}
+      />
     </div>
   );
 }
